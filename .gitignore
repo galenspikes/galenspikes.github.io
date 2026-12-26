@@ -1,0 +1,16 @@
+# Private: raw exports, the database, and terms the leak check looks for
+/data/
+# Working notes and rules, written for us rather than for visitors
+/.claude/
+.env*
+*.db
+*.db-*
+*.sqlite*
+*.zip
+*.docx
+*.pages
+
+.venv/
+__pycache__/
+.pytest_cache/
+.DS_Store

@@ -1,0 +1,45 @@
+#!/bin/sh
+# Put the site online: ./publish "what changed"
+# Builds, checks for personal information and tests, shows what's going out, and only after a yes
+# commits it and pushes main. Nothing else in this project commits or pushes.
+set -eu
+cd "$(dirname "$0")"
+stop() { echo "Not published: $1" >&2; exit 1; }
+
+message=${1:-Update site}
+[ "$(git branch --show-current)" = main ] || stop "not on main"
+case "$(git config user.email)" in
+  *@users.noreply.github.com) ;;
+  *) stop "git would put your real email address in the public history. Set the private one:
+  git config user.email \"7807237+galenspikes@users.noreply.github.com\"" ;;
+esac
+repo=$(git remote get-url origin | sed -E 's#^.*github\.com[:/]##; s#\.git$##')
+[ "$repo" = galenspikes/galenspikes.github.io ] || stop "the repository is still called $repo. Rename it, once:
+  gh repo rename galenspikes.github.io"
+
+uv run python -m portfolio build >/dev/null
+uv run python -m portfolio check
+uv run pytest -q
+
+git fetch -q origin
+if git rev-parse -q --verify origin/main >/dev/null; then
+  git merge-base --is-ancestor origin/main HEAD || stop "GitHub has changes this copy doesn't. Pull them first"
+fi
+echo
+git status --short --untracked-files=all
+git log --oneline origin/main..HEAD 2>/dev/null | sed 's/^/already committed: /' || true
+printf '\nPublish this to https://galenspikes.github.io/ as "%s"? [y/N] ' "$message"
+read -r answer || answer=
+case "$answer" in y|Y|yes) ;; *) echo "Nothing published."; exit 0 ;; esac
+
+git add -A
+git diff --cached --quiet || git commit -q -m "$message"
+git push -q -u origin main
+
+# The first time, tell GitHub Pages to serve docs/
+if ! gh api "repos/$repo/pages" >/dev/null 2>&1; then
+  gh api -X POST "repos/$repo/pages" -f 'source[branch]=main' -f 'source[path]=/docs' >/dev/null
+elif [ "$(gh api "repos/$repo/pages" --jq .source.path)" != /docs ]; then
+  gh api -X PUT "repos/$repo/pages" -f 'source[branch]=main' -f 'source[path]=/docs' >/dev/null
+fi
+echo "Pushed. The site updates in a minute or two: https://galenspikes.github.io/"

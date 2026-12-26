@@ -1,0 +1,128 @@
+"""Render the database and content/site.toml into docs/, which GitHub Pages serves."""
+import shutil
+from datetime import date
+from pathlib import Path
+from urllib.parse import urlparse
+
+from jinja2 import Environment, FileSystemLoader, StrictUndefined
+
+from . import ROOT
+from .db import rows
+
+OUT = ROOT / "docs"
+SHOWN_AUTHORS = 4
+
+
+def clock(s: int) -> str:
+    h, rest = divmod(s, 3600)
+    return f"{h}:{rest // 60:02}:{rest % 60:02}" if h else f"{rest // 60}:{rest % 60:02}"
+
+
+def month(iso: str) -> str:
+    return date.fromisoformat(iso).strftime("%B %Y") if len(iso) == 10 else iso
+
+
+def authors(names: list[str], me: str) -> dict:
+    """The first few authors, always including me, and how many are left out."""
+    shown = names[:SHOWN_AUTHORS]
+    if me not in shown:
+        shown = [*names[:SHOWN_AUTHORS - 1], me]
+    return {"shown": shown, "others": len(names) - len(shown)}
+
+
+def one(con, sql: str, key: str) -> dict:
+    found = rows(con, sql, key)
+    if not found:
+        raise SystemExit(f"{key} is in content/site.toml but not in the database: run make refresh")
+    return found[0]
+
+
+def context(con, cfg) -> dict:
+    me = cfg["person"]["name"]
+    projects = []
+    for p in cfg["projects"]:
+        repo = one(con, "SELECT * FROM repos WHERE name = ?", p["repo"])
+        if not (p.get("blurb") or repo["description"]):
+            raise SystemExit(f"{p['repo']} has no GitHub description: write one there, or a blurb in content/site.toml")
+        projects.append({"featured": False, "blurb": repo["description"], **repo, **p})
+    pubs = []
+    cited = {r["doi"]: r["cited_by"] for r in rows(con, "SELECT * FROM citations")}
+    for p in cfg["publications"]:
+        row = one(con, "SELECT * FROM publications WHERE doi = ?", p["doi"].lower())
+        names = [a["name"] for a in rows(
+            con, "SELECT name FROM publication_authors WHERE doi = ? ORDER BY position", row["doi"])]
+        pubs.append({"note": None, **row, **p, "when": month(row["issued"]), "cited_by": cited.get(row["doi"], 0),
+                     "authors": authors(names, me)})
+    pubs.sort(key=lambda p: p["issued"], reverse=True)
+    releases = []
+    for r in cfg["releases"]:
+        row = one(con, "SELECT * FROM releases WHERE url = ?", r["url"])
+        tracks = rows(con, "SELECT title, seconds FROM release_tracks WHERE url = ? ORDER BY position", r["url"])
+        apple = one(con, "SELECT url FROM apple_albums WHERE id = ?", r["apple_id"])["url"] if "apple_id" in r else None
+        releases.append({"apple_music": apple, "note": row["description"], **row, **r, "length": clock(row["seconds"]), "minutes": round(row["seconds"] / 60),
+                         "tracks": [{**t, "length": clock(t["seconds"])} for t in tracks]})
+    # LinkedIn has dates and descriptions, so it replaces the ORCID entry once imported
+    jobs = (rows(con, "SELECT * FROM positions WHERE source = 'linkedin' ORDER BY sort_order")
+            or rows(con, "SELECT * FROM positions WHERE source = 'orcid' ORDER BY sort_order"))
+    return {
+        **cfg, "projects": projects, "publications": pubs, "releases": releases, "positions": jobs,
+        "education": rows(con, "SELECT * FROM education ORDER BY sort_order"),
+        "skills": rows(con, "SELECT * FROM skills ORDER BY sort_order"),
+        "certifications": rows(con, "SELECT * FROM certifications ORDER BY sort_order"),
+        "structured": structured(cfg, jobs),
+    }
+
+
+def profiles(person: dict) -> list[str]:
+    return [person["linkedin"], f"https://github.com/{person['github']}",
+             f"https://orcid.org/{person['orcid']}", person["bandcamp"], person["apple_music"]]
+
+
+def structured(cfg, jobs) -> dict:
+    """schema.org data: tells search engines which Galen Spikes this is."""
+    person = {
+        "@type": "Person", "name": cfg["person"]["name"], "url": cfg["site"]["base_url"],
+        "description": cfg["person"]["line"], "sameAs": profiles(cfg["person"]),
+    }
+    current = next((j for j in jobs if not j["finished"]), None)
+    if current:
+        person["jobTitle"] = current["title"]
+        person["worksFor"] = {"@type": "Organization", "name": current["organization"]}
+    return {"@context": "https://schema.org", "@type": "ProfilePage", "url": cfg["site"]["base_url"],
+            "mainEntity": person}
+
+
+def pages(cfg) -> dict[str, dict]:
+    """Address -> template, title and description. The sitemap lists exactly these."""
+    name = cfg["person"]["name"]
+    return {
+        "": {"template": "index.html", "title": cfg["site"]["title"], "description": cfg["person"]["line"]},
+        "cv.html": {"template": "cv.html", "title": f"{name} - CV",
+                    "description": f"CV of {name}: {cfg['person']['line']}"},
+    }
+
+
+def build(con, cfg, out: Path = OUT) -> list[Path]:
+    env = Environment(loader=FileSystemLoader(ROOT / "templates"), autoescape=True,
+                      undefined=StrictUndefined, trim_blocks=True, lstrip_blocks=True)
+    ctx = context(con, cfg)
+    base = cfg["site"]["base_url"]
+    files = {}
+    for address, page in pages(cfg).items():
+        files[address or "index.html"] = env.get_template(page["template"]).render(
+            **ctx, page={**page, "url": base + address})
+    urls = "".join(f"  <url><loc>{base}{a}</loc></url>\n" for a in pages(cfg))
+    files["sitemap.xml"] = ('<?xml version="1.0" encoding="UTF-8"?>\n'
+                            f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{urls}</urlset>\n')
+    files["robots.txt"] = f"User-agent: *\nAllow: /\n\nSitemap: {base}sitemap.xml\n"
+    files[".nojekyll"] = ""
+    host = urlparse(base).hostname
+    if not host.endswith(".github.io"):
+        files["CNAME"] = host + "\n"
+    # All of docs/ is generated, so start clean; nothing is removed unless the pages above rendered
+    if out.exists():
+        shutil.rmtree(out)
+    shutil.copytree(ROOT / "static", out, ignore=shutil.ignore_patterns(".DS_Store"))
+    for name, text in files.items():
+        (out / name).write_text(text, encoding="utf-8")
+    return sorted(p for p in out.rglob("*") if p.is_file())

@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% import "_parts.html" as parts %}
+{% block body %}
+<main class="cv">
+  <p class="back"><a href="./">Back</a> <button type="button" onclick="print()">Print or save as PDF</button></p>
+  <header>
+    <h1>{{ person.name }}</h1>
+    <p>{{ person.line }}</p>
+    <p class="fine">
+      <a href="{{ site.base_url }}">{{ site.base_url | replace("https://", "") | trim("/") }}</a>
+      <a href="https://github.com/{{ person.github }}">github.com/{{ person.github }}</a>
+      <a href="https://orcid.org/{{ person.orcid }}">orcid.org/{{ person.orcid }}</a>
+      <a href="{{ person.linkedin }}">{{ person.linkedin | replace("https://", "") | replace("www.", "") | trim("/") }}</a>
+    </p>
+  </header>
+
+  <section>
+    <h2>Experience</h2>
+{% for j in positions %}
+    <div class="entry">
+      <p class="when">{{ parts.span(j.started, j.finished) }}</p>
+      <div>
+        <h3>{{ j.title }}, {{ j.organization }}</h3>
+{% if j.description %}
+        <p class="preserve">{{ j.description }}</p>
+{% endif %}
+      </div>
+    </div>
+{% endfor %}
+  </section>
+
+{% if education %}
+  <section>
+    <h2>Education</h2>
+{% for e in education %}
+    <div class="entry"><p class="when">{{ [e.started, e.finished] | select | join("–") }}</p><h3>{{ [e.degree, e.school] | select | join(", ") }}</h3></div>
+{% endfor %}
+  </section>
+{% endif %}
+{% if certifications %}
+  <section>
+    <h2>Certifications</h2>
+{% for c in certifications %}
+    <div class="entry"><p class="when">{{ c.started or "" }}</p><h3>{{ [c.name, c.authority] | select | join(", ") }}</h3></div>
+{% endfor %}
+  </section>
+{% endif %}
+{% if skills %}
+  <section>
+    <h2>Skills</h2>
+    <p>{{ skills | map(attribute="name") | join(", ") }}</p>
+  </section>
+{% endif %}
+
+  <section>
+    <h2>Posters, data and software publications</h2>
+{% for p in publications %}
+    <div class="entry">
+      <p class="when">{{ p.when }}</p>
+      <div>
+        <h3>{{ p.title }}</h3>
+        <p>{{ parts.byline(p.authors, person.name) }}. {{ p.kind }}{% if p.note %}, {{ p.note }}{% endif %}. <a href="{{ p.url }}">doi:{{ p.doi }}</a></p>
+      </div>
+    </div>
+{% endfor %}
+  </section>
+
+  <section>
+    <h2>Software</h2>
+{% for p in projects %}
+    <div class="entry"><p class="when">{{ p.language }}</p><div><h3><a href="{{ p.homepage or p.url }}">{{ p.name }}</a></h3><p>{{ p.blurb }}</p></div></div>
+{% endfor %}
+  </section>
+
+  <section>
+    <h2>Recordings</h2>
+{% for r in releases %}
+    <div class="entry"><p class="when">{{ r.year }}</p><div><h3><a href="{{ r.url }}">{{ r.title }}</a></h3>{% if r.note %}<p>{{ r.note }}</p>{% endif %}</div></div>
+{% endfor %}
+  </section>
+</main>
+{% endblock %}

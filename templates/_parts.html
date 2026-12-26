@@ -1,0 +1,28 @@
+{% macro profiles(person) %}
+<ul class="profiles">
+  <li><a rel="me" href="https://github.com/{{ person.github }}">GitHub</a></li>
+  <li><a rel="me" href="{{ person.linkedin }}">LinkedIn</a></li>
+  <li><a rel="me" href="https://orcid.org/{{ person.orcid }}">ORCID</a></li>
+  <li><a rel="me" href="{{ person.bandcamp }}">Bandcamp</a></li>
+  <li><a rel="me" href="{{ person.apple_music }}">Apple Music</a></li>
+</ul>
+{% endmacro %}
+
+{% macro byline(authors, me) %}
+{% for a in authors.shown %}{% if a == me %}<strong>{{ a }}</strong>{% else %}{{ a }}{% endif %}{{ ", " if not loop.last }}{% endfor %}{% if authors.others %} and {{ authors.others }} other{{ "s" if authors.others > 1 }}{% endif %}
+{% endmacro %}
+
+{% macro project(p, heading="h3") %}
+<{{ heading }}>{{ p.name }}</{{ heading }}>
+<p>{{ p.blurb }}</p>
+<p class="links">
+{% if p.homepage %}
+  <a class="open" href="{{ p.homepage }}">Open {{ p.name }}</a>
+{% endif %}
+  <a href="{{ p.url }}">GitHub</a>
+</p>
+{% endmacro %}
+
+{% macro span(started, finished) %}
+{% if started %}{{ started }} to {{ finished or "present" }}{% elif not finished %}Present{% else %}Until {{ finished }}{% endif %}
+{% endmacro %}

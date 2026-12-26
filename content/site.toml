@@ -1,0 +1,71 @@
+# What the site says and shows. Everything in this file is public.
+# A project, publication or release appears on the site only if it is listed here;
+# `make refresh` prints the ones it found that aren't.
+# Wording is Galen's: a project without a blurb shows its GitHub description, and a release its Bandcamp one.
+
+[site]
+base_url = "https://galenspikes.github.io/"
+title = "Galen Spikes - database engineer, composer, musician"
+google_site_verification = ""   # from Search Console, "HTML tag" method
+bing_site_verification = ""
+
+[person]
+name = "Galen Spikes"
+line = "database engineer, composer, musician"
+github = "galenspikes"
+linkedin = "https://www.linkedin.com/in/galen-s-114055273/"
+orcid = "0009-0009-3625-5121"
+bandcamp = "https://galenspikes.bandcamp.com"
+apple_music = "https://music.apple.com/us/artist/galen-spikes/1659772791"
+apple_artist_id = 1659772791
+
+[[projects]]
+repo = "music-generator"
+featured = true                 # shown first, on its own
+name = "Capricorn"
+blurb = "A free instrument for chords, long hypnotic grooves and whole songs. It runs in your browser and saves to MIDI."  # from its home page
+
+[[projects]]
+repo = "hyphasync"
+blurb = "Publishes a DuckDB database to PostgreSQL — and on every run after the first, it copies only what changed."  # from its README
+
+[[projects]]
+repo = "spatelier"
+
+[[projects]]
+repo = "database-backup"
+
+[[publications]]
+doi = "10.60752/102376.35297437"
+[[publications]]
+doi = "10.60752/102376.31400190"
+link = "https://apps.chemicalinsights.ul.org/cipher/"
+link_text = "Open CIPHER"
+[[publications]]
+doi = "10.60752/102376.34905228"
+note = "American Society of Cellular and Computational Toxicology, 15th Annual Meeting"
+[[publications]]
+doi = "10.60752/102376.34872102"
+note = "American Society of Cellular and Computational Toxicology, 15th Annual Meeting"
+[[publications]]
+doi = "10.60752/102376.34817103"
+note = "American Society of Cellular and Computational Toxicology, 15th Annual Meeting"
+
+[[releases]]
+url = "https://galenspikes.bandcamp.com/album/old-north-carolina-75"
+year = "2026"
+[[releases]]
+url = "https://galenspikes.bandcamp.com/track/the-one"
+apple_id = 1728832117
+year = "2024"
+[[releases]]
+url = "https://galenspikes.bandcamp.com/track/in-c"
+apple_id = 1720151405
+year = "2023"
+note = "Written by Terry Riley"
+[[releases]]
+url = "https://galenspikes.bandcamp.com/track/diverging-from-the-fundamental"
+year = "2017"
+[[releases]]
+url = "https://galenspikes.bandcamp.com/album/the-florida-project"
+year = "2015–2019"

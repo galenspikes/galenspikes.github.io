@@ -1,0 +1,95 @@
+"""What readers, search engines and link previews get from each page."""
+import json
+import re
+import struct
+
+import pytest
+
+from portfolio.build import authors, build, clock, pages
+
+
+def meta(html, key):
+    found = re.findall(rf'<meta (?:name|property)="{key}" content="([^"]+)"', html)
+    assert len(found) == 1, f"{key}: {found}"
+    return found[0]
+
+
+@pytest.mark.parametrize("address", ["", "cv.html"])
+def test_page_says_what_it_is(site, cfg, address):
+    html, base = (site / (address or "index.html")).read_text(), cfg["site"]["base_url"]
+    title = re.search(r"<title>(.+?)</title>", html).group(1)
+    assert len(title) <= 70 and len(meta(html, "description")) <= 160  # longer is cut off
+    assert meta(html, "og:title") == title
+    assert meta(html, "og:description") == meta(html, "description")
+    assert meta(html, "og:url") == base + address
+    assert f'<link rel="canonical" href="{base}{address}" />' in html
+    assert len(re.findall(r"<h1[^>]*>", html)) == 1
+    assert "noindex" not in html
+    picture = site / meta(html, "og:image").removeprefix(base)
+    assert struct.unpack(">II", picture.read_bytes()[16:24]) == (1200, 630)
+
+
+def test_the_sitemap_lists_every_page(site, cfg):
+    listed = re.findall(r"<loc>(.+?)</loc>", (site / "sitemap.xml").read_text())
+    assert listed == [cfg["site"]["base_url"] + a for a in pages(cfg)]
+    assert {p.name for p in site.glob("*.html")} == {a or "index.html" for a in pages(cfg)}
+
+
+def test_structured_data_says_which_person_this_is(site, cfg):
+    raw = re.search(r'<script type="application/ld\+json">(.+?)</script>', (site / "index.html").read_text()).group(1)
+    person = json.loads(raw)["mainEntity"]
+    assert person["name"] == cfg["person"]["name"] and person["jobTitle"] == "Database Engineer"
+    assert f"https://orcid.org/{cfg['person']['orcid']}" in person["sameAs"] and "" not in person["sameAs"]
+
+
+def test_links_within_the_site_go_somewhere(site):
+    for page in site.glob("*.html"):
+        html = page.read_text()
+        for ref in re.findall(r'(?:href|src)="(?!https?:)([^"]+)"', html):
+            if ref.startswith("#"):
+                assert f'id="{ref[1:]}"' in html
+            else:
+                assert (site / ref).exists(), ref
+
+
+def test_fetched_text_is_escaped(site):
+    html = (site / "index.html").read_text()
+    assert "A &lt;title&gt;" in html and "A <title>" not in html
+
+
+def test_linkedin_replaces_the_orcid_job(con, cfg, tmp_path):
+    con.execute("INSERT INTO positions VALUES ('linkedin', 'New Org', 'Engineer', NULL, 'Jan 2020', NULL, 0)")
+    build(con, cfg, tmp_path / "docs")
+    html = (tmp_path / "docs" / "cv.html").read_text()
+    assert "Engineer, New Org" in html and "Jan 2020 to present" in html and "Database Engineer, Org" not in html
+
+
+def test_a_failed_build_leaves_the_last_one(con, cfg, tmp_path):
+    out = tmp_path / "docs"
+    build(con, cfg, out)
+    before = (out / "index.html").read_text()
+    con.execute("DELETE FROM repos")
+    with pytest.raises(SystemExit):
+        build(con, cfg, out)
+    assert (out / "index.html").read_text() == before
+
+
+def test_the_author_is_always_named():
+    assert authors(["A", "B", "C", "D", "E", "Me"], "Me") == {"shown": ["A", "B", "C", "Me"], "others": 2}
+    assert authors(["A", "Me"], "Me") == {"shown": ["A", "Me"], "others": 0}
+
+
+def test_clock():
+    assert (clock(414), clock(3725)) == ("6:54", "1:02:05")
+
+
+def test_galens_own_words_are_used(con, cfg, site):
+    html = (site / "index.html").read_text()
+    assert cfg["person"]["line"] in html
+    assert "Does a thing" in html  # a project without a blurb shows its GitHub description
+
+
+def test_the_featured_project_comes_first_with_its_name(site, cfg):
+    html = (site / "index.html").read_text()
+    name = next(p["name"] for p in cfg["projects"] if p.get("featured"))
+    assert html.index(f"<h2>{name}</h2>") < html.index("<h2>Projects</h2>")
