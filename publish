@@ -36,10 +36,26 @@ git add -A
 git diff --cached --quiet || git commit -q -m "$message"
 git push -q -u origin main
 
-# The first time, tell GitHub Pages to serve docs/
-if ! gh api "repos/$repo/pages" >/dev/null 2>&1; then
-  gh api -X POST "repos/$repo/pages" -f 'source[branch]=main' -f 'source[path]=/docs' >/dev/null
-elif [ "$(gh api "repos/$repo/pages" --jq .source.path)" != /docs ]; then
-  gh api -X PUT "repos/$repo/pages" -f 'source[branch]=main' -f 'source[path]=/docs' >/dev/null
-fi
-echo "Pushed. The site updates in a minute or two: https://galenspikes.github.io/"
+# GitHub turns Pages on by itself for a repository with this name, but serves the wrong folder. It can do
+# that a moment after the push, so keep asking until docs/ is what it says.
+pages="repos/$repo/pages"
+source_path() { gh api "$pages" --jq .source.path 2>/dev/null || true; }
+tries=0
+until [ "$(source_path)" = /docs ]; do
+  tries=$((tries + 1))
+  [ "$tries" -le 10 ] || { echo "Pushed, but GitHub Pages isn't serving docs/. Set it by hand: https://github.com/$repo/settings/pages" >&2; exit 1; }
+  gh api -X PUT "$pages" -f 'source[branch]=main' -f 'source[path]=/docs' >/dev/null 2>&1 ||
+    gh api -X POST "$pages" -f 'source[branch]=main' -f 'source[path]=/docs' >/dev/null 2>&1 || true
+  sleep "${WAIT:-3}"
+  [ "$(source_path)" != /docs ] || gh api -X POST "$pages/builds" >/dev/null 2>&1 || true
+done
+
+printf 'Pushed. Waiting for the site to update'
+tries=0
+until curl -fs "https://galenspikes.github.io/?$(date +%s)" | cmp -s - docs/index.html; do
+  tries=$((tries + 1))
+  [ "$tries" -le 40 ] || { printf '\nNot updated yet. See https://github.com/%s/actions\n' "$repo" >&2; exit 1; }
+  printf .
+  sleep "${WAIT:-5}"
+done
+printf '\nLive: https://galenspikes.github.io/\n'
