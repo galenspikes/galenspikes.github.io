@@ -5,7 +5,7 @@ import struct
 
 import pytest
 
-from portfolio.build import authors, build, clock, pages
+from portfolio.build import arrange, authors, build, clock, pages, points
 
 
 def meta(html, key):
@@ -93,3 +93,19 @@ def test_the_featured_project_comes_first_with_its_name(site, cfg):
     html = (site / "index.html").read_text()
     name = next(p["name"] for p in cfg["projects"] if p.get("featured"))
     assert html.index(f"<h2>{name}</h2>") < html.index("<h2>Projects</h2>")
+
+
+def test_linkedin_bullets_become_a_list(con, cfg, tmp_path):
+    assert points("• One, two     • Three - four") == ["One, two", "Three - four"]
+    assert points("Just a sentence.") == ["Just a sentence."] and points(None) == []
+    con.execute("INSERT INTO positions VALUES ('linkedin', 'O', 'T', '• One     • Two', 'Jan 2020', NULL, 0)")
+    build(con, cfg, tmp_path / "docs")
+    html = (tmp_path / "docs" / "cv.html").read_text()
+    assert "<li>One</li>" in html and "<li>Two</li>" in html and "•" not in html
+
+
+def test_skills_lead_and_hide():
+    assert arrange(["A", "B", "C", "D"], ["C", "B"], {"A"}) == ["C", "B", "D"]
+    assert arrange([], ["C"], {"A"}) == []  # nothing imported yet
+    with pytest.raises(SystemExit):
+        arrange(["A"], [], {"gone"})

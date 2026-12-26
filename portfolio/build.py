@@ -10,6 +10,7 @@ from . import ROOT
 from .db import rows
 
 OUT = ROOT / "docs"
+HIDDEN_SKILLS = ROOT / "data" / "private" / "hidden-skills.txt"
 SHOWN_AUTHORS = 4
 
 
@@ -28,6 +29,27 @@ def authors(names: list[str], me: str) -> dict:
     if me not in shown:
         shown = [*names[:SHOWN_AUTHORS - 1], me]
     return {"shown": shown, "others": len(names) - len(shown)}
+
+
+def points(description: str | None) -> list[str]:
+    """LinkedIn's export runs bullet points together on one line: split them up again."""
+    return [p.strip() for p in (description or "").split("•") if p.strip()]
+
+
+def hidden_skills() -> set[str]:
+    if not HIDDEN_SKILLS.exists():
+        return set()
+    lines = (line.strip() for line in HIDDEN_SKILLS.read_text(encoding="utf-8").splitlines())
+    return {line for line in lines if line and not line.startswith("#")}
+
+
+def arrange(skills: list[str], lead: list[str], hidden: set[str]) -> list[str]:
+    """The lead skills first, then the rest in their own order, without the hidden ones."""
+    unknown = (set(lead) | hidden) - set(skills)
+    if skills and unknown:  # a renamed skill must not quietly reappear or drop out of the lead
+        raise SystemExit(f"Not among the LinkedIn skills: {', '.join(sorted(unknown))}")
+    first = [s for s in lead if s in skills]
+    return [s for s in [*first, *(s for s in skills if s not in first)] if s not in hidden]
 
 
 def one(con, sql: str, key: str) -> dict:
@@ -64,10 +86,13 @@ def context(con, cfg) -> dict:
     # LinkedIn has dates and descriptions, so it replaces the ORCID entry once imported
     jobs = (rows(con, "SELECT * FROM positions WHERE source = 'linkedin' ORDER BY sort_order")
             or rows(con, "SELECT * FROM positions WHERE source = 'orcid' ORDER BY sort_order"))
+    for j in jobs:
+        j["points"] = points(j["description"])
     return {
         **cfg, "projects": projects, "publications": pubs, "releases": releases, "positions": jobs,
         "education": rows(con, "SELECT * FROM education ORDER BY sort_order"),
-        "skills": rows(con, "SELECT * FROM skills ORDER BY sort_order"),
+        "skills": arrange([s["name"] for s in rows(con, "SELECT name FROM skills ORDER BY sort_order")],
+                          cfg["cv"]["lead_skills"], hidden_skills()),
         "certifications": rows(con, "SELECT * FROM certifications ORDER BY sort_order"),
         "structured": structured(cfg, jobs),
     }

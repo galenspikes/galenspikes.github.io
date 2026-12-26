@@ -19,6 +19,10 @@ bandcamp = "https://galenspikes.bandcamp.com"
 apple_music = "https://music.apple.com/us/artist/galen-spikes/1659772791"
 apple_artist_id = 1659772791
 
+[cv]
+# Named as on LinkedIn; the rest follow in LinkedIn's order. Ones to leave off go in data/private/hidden-skills.txt
+lead_skills = ["PostgreSQL", "MySQL", "Amazon Web Services (AWS)"]
+
 [[projects]]
 repo = "music-generator"
 featured = true                 # shown first, on its own
