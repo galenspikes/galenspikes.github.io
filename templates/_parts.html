@@ -1,3 +1,20 @@
+{# The cloth spine, the same on every page. `home` is "" on the front page and "./" elsewhere. #}
+{% macro spine(person, home="", current="") %}
+<header class="top">
+  <h1>{% if home %}<a href="{{ home }}">{{ person.name }}</a>{% else %}{{ person.name }}{% endif %}</h1>
+  <p class="line">{{ person.line }}</p>
+  {{ profiles(person) }}
+  <nav aria-label="Site">
+    <ul>
+      <li><a href="{{ home }}#projects">Projects</a></li>
+      <li><a href="{{ home }}#research">Research</a></li>
+      <li><a href="{{ home }}#music">Music / Sound Art</a></li>
+      <li><a href="cv.html"{% if current == "cv" %} aria-current="page"{% endif %}>CV</a></li>
+    </ul>
+  </nav>
+</header>
+{% endmacro %}
+
 {% macro profiles(person) %}
 <ul class="profiles">
   <li><a rel="me" href="https://github.com/{{ person.github }}">GitHub</a></li>
@@ -20,6 +37,9 @@
   <a class="open" href="{{ p.homepage }}">Open {{ p.name }}</a>
 {% endif %}
   <a href="{{ p.url }}">GitHub</a>
+{% if p.credit is defined %}
+  <a href="{{ p.credit_url }}">{{ p.credit }}</a>
+{% endif %}
 </p>
 {% endmacro %}
 

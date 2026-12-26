@@ -34,10 +34,14 @@ repo = "hyphasync"
 blurb = "Publishes a DuckDB database to PostgreSQL — and on every run after the first, it copies only what changed."  # from its README
 
 [[projects]]
-repo = "spatelier"
+repo = "eliane"
+name = "éliane"
+homepage = "https://galenspikes.github.io/eliane/ui/"
+credit = "Fork of jgms/eliane"  # Joaquín Mendoza Sebastián's project
+credit_url = "https://github.com/jgms/eliane"
 
 [[projects]]
-repo = "database-backup"
+repo = "spatelier"
 
 [[publications]]
 doi = "10.60752/102376.35297437"

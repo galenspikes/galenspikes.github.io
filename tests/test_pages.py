@@ -5,7 +5,7 @@ import struct
 
 import pytest
 
-from portfolio.build import arrange, authors, build, clock, pages, points
+from portfolio.build import arrange, authors, build, clock, new_tabs, pages, points
 
 
 def meta(html, key):
@@ -44,12 +44,11 @@ def test_structured_data_says_which_person_this_is(site, cfg):
 
 def test_links_within_the_site_go_somewhere(site):
     for page in site.glob("*.html"):
-        html = page.read_text()
-        for ref in re.findall(r'(?:href|src)="(?!https?:)([^"]+)"', html):
-            if ref.startswith("#"):
-                assert f'id="{ref[1:]}"' in html
-            else:
-                assert (site / ref).exists(), ref
+        for ref in re.findall(r'(?:href|src)="(?!https?:)([^"]+)"', page.read_text()):
+            path, _, part = ref.partition("#")
+            target = page if not path else site / path / "index.html" if path.endswith("/") else site / path
+            assert target.exists(), ref
+            assert not part or f'id="{part}"' in target.read_text(), ref
 
 
 def test_fetched_text_is_escaped(site):
@@ -109,3 +108,17 @@ def test_skills_lead_and_hide():
     assert arrange([], ["C"], {"A"}) == []  # nothing imported yet
     with pytest.raises(SystemExit):
         arrange(["A"], [], {"gone"})
+
+
+def test_links_to_other_sites_open_a_new_tab(site):
+    assert new_tabs('<a rel="me" href="https://x.org/">x</a>') == '<a rel="me noopener" href="https://x.org/" target="_blank">x</a>'
+    for page in site.glob("*.html"):
+        for tag in re.findall(r"<a\b[^>]*>", page.read_text()):
+            assert ("https://" in tag) == ('target="_blank"' in tag), tag
+
+
+def test_every_page_has_the_same_navigation(site):
+    def nav(name):
+        html = (site / name).read_text()
+        return re.findall(r">([^<]+)</a>", re.search(r"<nav.*?</nav>", html, re.S).group())
+    assert nav("index.html") == nav("cv.html") == ["Projects", "Research", "Music / Sound Art", "CV"]

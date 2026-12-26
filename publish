@@ -52,7 +52,12 @@ done
 
 printf 'Pushed. Waiting for the site to update'
 tries=0
-until curl -fs "https://galenspikes.github.io/?$(date +%s)" | cmp -s - docs/index.html; do
+all_live() {  # every file, since the front page often hasn't changed
+  for f in docs/*; do
+    curl -fs "https://galenspikes.github.io/${f#docs/}?$(date +%s)" | cmp -s - "$f" || return 1
+  done
+}
+until all_live; do
   tries=$((tries + 1))
   [ "$tries" -le 40 ] || { printf '\nNot updated yet. See https://github.com/%s/actions\n' "$repo" >&2; exit 1; }
   printf .

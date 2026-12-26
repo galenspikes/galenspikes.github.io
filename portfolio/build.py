@@ -1,4 +1,5 @@
 """Render the database and content/site.toml into docs/, which GitHub Pages serves."""
+import re
 import shutil
 from datetime import date
 from pathlib import Path
@@ -50,6 +51,17 @@ def arrange(skills: list[str], lead: list[str], hidden: set[str]) -> list[str]:
         raise SystemExit(f"Not among the LinkedIn skills: {', '.join(sorted(unknown))}")
     first = [s for s in lead if s in skills]
     return [s for s in [*first, *(s for s in skills if s not in first)] if s not in hidden]
+
+
+def new_tabs(html: str) -> str:
+    """Links to other sites open in a new tab. Links within this one are relative, so any full address is another site
+    (Capricorn's included, though it shares the domain)."""
+    def edit(m: re.Match) -> str:
+        tag = m.group()
+        rel = re.search(r' rel="([^"]*)"', tag)
+        tag = tag.replace(rel.group(), f' rel="{rel.group(1)} noopener"') if rel else tag[:-1] + ' rel="noopener">'
+        return tag[:-1] + ' target="_blank">'
+    return re.sub(r'<a\b[^>]*\bhref="https?://[^>]*>', edit, html)
 
 
 def one(con, sql: str, key: str) -> dict:
@@ -134,8 +146,8 @@ def build(con, cfg, out: Path = OUT) -> list[Path]:
     base = cfg["site"]["base_url"]
     files = {}
     for address, page in pages(cfg).items():
-        files[address or "index.html"] = env.get_template(page["template"]).render(
-            **ctx, page={**page, "url": base + address})
+        files[address or "index.html"] = new_tabs(env.get_template(page["template"]).render(
+            **ctx, page={**page, "url": base + address}))
     urls = "".join(f"  <url><loc>{base}{a}</loc></url>\n" for a in pages(cfg))
     files["sitemap.xml"] = ('<?xml version="1.0" encoding="UTF-8"?>\n'
                             f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{urls}</urlset>\n')
