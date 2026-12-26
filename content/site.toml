@@ -36,7 +36,7 @@ blurb = "Publishes a DuckDB database to PostgreSQL — and on every run after th
 [[projects]]
 repo = "eliane"
 name = "éliane"
-homepage = "https://galenspikes.github.io/eliane/ui/"
+blurb = "éliane is an environment for programming electronic music. This fork adds five instruments, WAV export, command-line tools, a Node library and a desktop app."  # from its README
 credit = "Fork of jgms/eliane"  # Joaquín Mendoza Sebastián's project
 credit_url = "https://github.com/jgms/eliane"
 

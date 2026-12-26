@@ -77,7 +77,7 @@
   <section>
     <h2>Software</h2>
 {% for p in projects %}
-    <div class="entry"><p class="when">{{ p.language }}</p><div><h3><a href="{{ p.homepage or p.url }}">{{ p.name }}</a></h3><p>{{ p.blurb }}{% if p.credit is defined %}. {{ p.credit }}{% endif %}</p></div></div>
+    <div class="entry"><p class="when">{{ p.language }}</p><div><h3><a href="{{ p.homepage or p.url }}">{{ p.name }}</a></h3><p>{{ p.blurb }}{% if p.credit is defined %} {{ p.credit }}.{% endif %}</p></div></div>
 {% endfor %}
   </section>
 
