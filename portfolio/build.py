@@ -1,6 +1,7 @@
 """Render the database and content/site.toml into docs/, which GitHub Pages serves."""
 import re
 import shutil
+import struct
 from datetime import date
 from pathlib import Path
 from urllib.parse import urlparse
@@ -69,6 +70,16 @@ def new_tabs(html: str) -> str:
     return re.sub(r'<a\b[^>]*\bhref="https?://[^>]*>', edit, html)
 
 
+def degree(name: str | None) -> str | None:
+    """LinkedIn adds the abbreviation to some degrees: "Bachelor of Science - BS"."""
+    return re.sub(r" - [A-Z][A-Za-z.]{1,5}$", "", name) if name else name
+
+
+def png_size(path: Path) -> tuple[int, int]:
+    """Width and height, so the page keeps the space while the picture loads."""
+    return struct.unpack(">II", path.read_bytes()[16:24])
+
+
 def one(con, sql: str, key: str) -> dict:
     found = rows(con, sql, key)
     if not found:
@@ -84,13 +95,15 @@ def context(con, cfg) -> dict:
         if not (p.get("blurb") or repo["description"]):
             raise SystemExit(f"{p['repo']} has no GitHub description: write one there, or a blurb in content/site.toml")
         projects.append({"featured": False, "blurb": repo["description"], **repo, **p})
+        if "picture" in p:
+            projects[-1]["picture_size"] = png_size(ROOT / "static" / p["picture"])
     pubs = []
     cited = {r["doi"]: r["cited_by"] for r in rows(con, "SELECT * FROM citations")}
     for p in cfg["publications"]:
         row = one(con, "SELECT * FROM publications WHERE doi = ?", p["doi"].lower())
         names = [a["name"] for a in rows(
             con, "SELECT name FROM publication_authors WHERE doi = ? ORDER BY position", row["doi"])]
-        pubs.append({"note": None, **row, **p, "when": month(row["issued"]), "cited_by": cited.get(row["doi"], 0),
+        pubs.append({"note": None, "cv_only": False, **row, **p, "when": month(row["issued"]), "cited_by": cited.get(row["doi"], 0),
                      "authors": authors(names, me)})
     pubs.sort(key=lambda p: p["issued"], reverse=True)
     releases = []
@@ -105,7 +118,7 @@ def context(con, cfg) -> dict:
             or rows(con, "SELECT * FROM positions WHERE source = 'orcid' ORDER BY sort_order"))
     return {
         **cfg, "projects": projects, "publications": pubs, "releases": releases, "positions": jobs,
-        "education": rows(con, "SELECT * FROM education ORDER BY sort_order"),
+        "education": [{**e, "degree": degree(e["degree"])} for e in rows(con, "SELECT * FROM education ORDER BY sort_order")],
         "skills": arrange([s["name"] for s in rows(con, "SELECT name FROM skills ORDER BY sort_order")],
                           cfg["cv"]["lead_skills"], hidden(HIDDEN_SKILLS)),
         "certifications": rows(con, "SELECT * FROM certifications ORDER BY sort_order"),

@@ -30,7 +30,7 @@
 {% endmacro %}
 
 {% macro project(p, heading="h3") %}
-<{{ heading }}>{{ p.name }}</{{ heading }}>
+<{{ heading }}><a href="{{ p.homepage or p.url }}">{{ p.name }}</a></{{ heading }}>
 <p>{{ p.blurb }}</p>
 <p class="links">
 {% if p.homepage %}
@@ -41,6 +41,9 @@
   <a href="{{ p.credit_url }}">{{ p.credit }}</a>
 {% endif %}
 </p>
+{% if p.picture is defined %}
+<a class="shot" href="{{ p.homepage or p.url }}"><img src="{{ p.picture }}" alt="{{ p.picture_alt }}" width="{{ p.picture_size[0] }}" height="{{ p.picture_size[1] }}" /></a>
+{% endif %}
 {% endmacro %}
 
 {% macro span(started, finished) %}

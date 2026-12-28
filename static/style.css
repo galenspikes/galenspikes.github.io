@@ -8,6 +8,7 @@ body { margin: 0; background: var(--bg); color: var(--ink); font: 1.0625rem/1.55
 a { color: var(--link); text-underline-offset: 0.17em; text-decoration-thickness: 1px; }
 a:hover { text-decoration-thickness: 2px; }
 :focus-visible { outline: 2px solid var(--link); outline-offset: 3px; }
+.top :focus-visible { outline-color: var(--gold); }
 h1, h2, h3, p, ul { margin: 0; }
 h1, h2, h3 { line-height: 1.25; text-wrap: balance; }
 ul { list-style: none; padding: 0; }
@@ -50,6 +51,8 @@ h2 { font-size: 1.7rem; font-weight: 500; margin-bottom: 1.1rem; }
 .feature { border-bottom: 1px solid var(--rule); padding-bottom: 2rem; }
 .feature h2 { font-size: 2.2rem; margin-bottom: 0.4rem; }
 .feature > p:not(.links) { font-size: 1.25rem; margin-bottom: 0.5rem; }
+.shot { display: block; margin-top: 1.1rem; }
+.shot img { display: block; width: 100%; height: auto; border-radius: 6px; }
 h3 { font-size: 1.15rem; font-weight: 600; }
 .items li + li { margin-top: 1.4rem; }
 @media (max-width: 54rem) {

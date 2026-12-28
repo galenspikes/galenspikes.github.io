@@ -31,7 +31,7 @@
   <section>
     <h2>Education</h2>
 {% for e in education %}
-    <div class="entry"><p class="when">{{ [e.started, e.finished] | select | join("–") }}</p><h3>{{ [e.degree, e.school] | select | join(", ") }}</h3></div>
+    <div class="entry"><p class="when">{{ parts.span(e.started, e.finished) }}</p><h3>{{ [e.degree, e.school] | select | join(", ") }}</h3></div>
 {% endfor %}
   </section>
 {% endif %}

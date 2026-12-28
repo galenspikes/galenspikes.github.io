@@ -26,7 +26,7 @@
   <section id="research">
     <h2>Research</h2>
     <ul class="items">
-{% for p in publications %}
+{% for p in publications if not p.cv_only %}
       <li>
         <p class="when"><span>{{ p.kind }}</span> <span>{{ p.when }}</span></p>
         <h3><a href="{{ p.url }}">{{ p.title }}</a></h3>

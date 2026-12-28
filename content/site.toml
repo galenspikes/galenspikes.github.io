@@ -22,17 +22,22 @@ apple_artist_id = 1659772791
 [cv]
 # Named as on LinkedIn; the rest follow in LinkedIn's order. Ones to leave off go in data/private/hidden-skills.txt,
 # and jobs to leave off in data/private/hidden-jobs.txt
-lead_skills = ["PostgreSQL", "MySQL", "Amazon Web Services (AWS)"]
+lead_skills = [
+  "PostgreSQL", "MySQL", "Amazon Web Services (AWS)", "SQL", "Python (Programming Language)", "Amazon Aurora",
+  "Oracle Database", "IBM Db2", "Query Optimization", "High Availability (HA)", "Disaster Recovery", "Data Modeling",
+]
 
 [[projects]]
 repo = "music-generator"
 featured = true                 # shown first, on its own
 name = "Capricorn"
 blurb = "A free instrument for chords, long hypnotic grooves and whole songs. It runs in your browser and saves to MIDI."  # from its home page
+picture = "capricorn.png"        # in static/; cropped from the picture on Capricorn's own site
+picture_alt = "Capricorn's drum grid"
 
 [[projects]]
 repo = "hyphasync"
-blurb = "Publishes a DuckDB database to PostgreSQL — and on every run after the first, it copies only what changed."  # from its README
+blurb = "Publishes a DuckDB database to PostgreSQL — and on every run after the first, it copies only what changed. It fingerprints each table with SHA-256 and pushes only the tables — and, where it can, only the rows — that differ from the last sync."  # from its README
 
 [[projects]]
 repo = "eliane"
@@ -44,6 +49,7 @@ credit_url = "https://github.com/jgms/eliane"
 [[projects]]
 repo = "spatelier"
 
+# cv_only: listed on the CV and not on the front page
 [[publications]]
 doi = "10.60752/102376.35297437"
 [[publications]]
@@ -53,12 +59,15 @@ link_text = "Open CIPHER"
 [[publications]]
 doi = "10.60752/102376.34905228"
 note = "American Society of Cellular and Computational Toxicology, 15th Annual Meeting"
+cv_only = true
 [[publications]]
 doi = "10.60752/102376.34872102"
 note = "American Society of Cellular and Computational Toxicology, 15th Annual Meeting"
+cv_only = true
 [[publications]]
 doi = "10.60752/102376.34817103"
 note = "American Society of Cellular and Computational Toxicology, 15th Annual Meeting"
+cv_only = true
 
 [[releases]]
 url = "https://galenspikes.bandcamp.com/album/old-north-carolina-75"

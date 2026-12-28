@@ -5,7 +5,7 @@ import struct
 
 import pytest
 
-from portfolio.build import arrange, authors, build, clock, new_tabs, pages, shown_jobs
+from portfolio.build import arrange, authors, build, clock, degree, new_tabs, pages, shown_jobs
 
 
 def meta(html, key):
@@ -91,7 +91,16 @@ def test_galens_own_words_are_used(con, cfg, site):
 def test_the_featured_project_comes_first_with_its_name(site, cfg):
     html = (site / "index.html").read_text()
     name = next(p["name"] for p in cfg["projects"] if p.get("featured"))
-    assert html.index(f"<h2>{name}</h2>") < html.index("<h2>Projects</h2>")
+    assert html.index(f">{name}</a></h2>") < html.index("<h2>Projects</h2>")
+
+
+def test_project_pictures_are_in_the_site_and_described(site, cfg):
+    html = (site / "index.html").read_text()
+    tags = re.findall(r"<img\b[^>]*>", html)
+    assert len(tags) == sum("picture" in p for p in cfg["projects"])
+    for tag in tags:
+        src, alt, w, h = re.search(r'src="([^"]+)" alt="([^"]+)" width="(\d+)" height="(\d+)"', tag).groups()
+        assert alt and struct.unpack(">II", (site / src).read_bytes()[16:24]) == (int(w), int(h))
 
 
 def test_job_descriptions_are_left_out(con, cfg, tmp_path):
@@ -99,6 +108,23 @@ def test_job_descriptions_are_left_out(con, cfg, tmp_path):
     build(con, cfg, tmp_path / "docs")
     html = (tmp_path / "docs" / "cv.html").read_text()
     assert "<h3>T, O</h3>" in html and "One" not in html and "•" not in html
+
+
+def test_cv_only_publications_stay_off_the_front_page(con, cfg, tmp_path):
+    for p in cfg["publications"]:
+        con.execute("UPDATE publications SET url = ? WHERE doi = ?", (f"https://doi.org/{p['doi']}", p["doi"]))
+    build(con, cfg, tmp_path / "docs")
+    front, cv = ((tmp_path / "docs" / f).read_text() for f in ("index.html", "cv.html"))
+    for p in cfg["publications"]:
+        assert p["doi"] in cv and (p["doi"] in front) != p.get("cv_only", False)
+
+
+def test_education_reads_like_the_jobs(con, cfg, tmp_path):
+    con.execute("INSERT INTO education VALUES ('School', 'Bachelor of Science - BS', 'Aug 2010', 'May 2013', 0)")
+    build(con, cfg, tmp_path / "docs")
+    html = (tmp_path / "docs" / "cv.html").read_text()
+    assert "<h3>Bachelor of Science, School</h3>" in html and "Aug 2010 to May 2013" in html
+    assert degree("Bachelor of Music") == "Bachelor of Music" and degree(None) is None
 
 
 def test_skills_lead_and_hide():
