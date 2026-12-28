@@ -87,3 +87,11 @@ year = "2017"
 [[releases]]
 url = "https://galenspikes.bandcamp.com/album/the-florida-project"
 year = "2015–2019"
+
+# Writing: title, subtitle and date typed from the page itself, as with the blurbs above.
+[[writing]]
+url = "https://galenspikes.substack.com/p/rudolf-diesel-a-life-in-four-scenes"
+site = "Substack"
+title = "Rudolf Diesel, a Life in Four Scenes"
+published = "2026-12-28"
+blurb = "\"Ausburg 1893,\" for trumpet and piano, tells the inventor's story like a tone poem: the lonely child, the student, the engine that would not run, and the night he vanished at sea."  # the subtitle, from the Substack page

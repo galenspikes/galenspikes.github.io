@@ -76,6 +76,15 @@
     <div class="entry"><p class="when">{{ r.year }}</p><div><h3><a href="{{ r.url }}">{{ r.title }}</a></h3>{% if r.note %}<p>{{ r.note }}</p>{% endif %}</div></div>
 {% endfor %}
   </section>
+
+{% if writing %}
+  <section>
+    <h2>Writing</h2>
+{% for w in writing %}
+    <div class="entry"><p class="when">{{ w.when }}</p><div><h3><a href="{{ w.url }}">{{ w.title }}</a></h3>{% if w.blurb %}<p>{{ w.blurb }}</p>{% endif %}</div></div>
+{% endfor %}
+  </section>
+{% endif %}
 </main>
 </div>
 {% endblock %}

@@ -63,6 +63,22 @@
 {% endfor %}
     </ul>
   </section>
+{% if writing %}
+  <section id="writing">
+    <h2>Writing</h2>
+    <ul class="items">
+{% for w in writing %}
+      <li>
+        <p class="when"><span>{{ w.site }}</span> <span>{{ w.when }}</span></p>
+        <h3><a href="{{ w.url }}">{{ w.title }}</a></h3>
+{% if w.blurb %}
+        <p>{{ w.blurb }}</p>
+{% endif %}
+      </li>
+{% endfor %}
+    </ul>
+  </section>
+{% endif %}
 </main>
 </div>
 {% endblock %}

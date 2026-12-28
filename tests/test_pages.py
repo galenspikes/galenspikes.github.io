@@ -2,10 +2,11 @@
 import json
 import re
 import struct
+from html import unescape
 
 import pytest
 
-from portfolio.build import arrange, authors, build, clock, degree, new_tabs, pages, shown_jobs
+from portfolio.build import arrange, authors, build, clock, degree, month, new_tabs, pages, shown_jobs
 
 
 def meta(html, key):
@@ -161,4 +162,12 @@ def test_every_page_has_the_same_navigation(site):
     def nav(name):
         html = (site / name).read_text()
         return re.findall(r">([^<]+)</a>", re.search(r"<nav.*?</nav>", html, re.S).group())
-    assert nav("index.html") == nav("cv.html") == nav("404.html") == ["Projects", "Research", "Music / Sound Art", "CV"]
+    assert nav("index.html") == nav("cv.html") == nav("404.html") == ["Projects", "Research", "Music / Sound Art", "Writing", "CV"]
+
+
+@pytest.mark.parametrize("address", ["index.html", "cv.html"])
+def test_writing_is_on_the_front_page_and_the_cv(site, cfg, address):
+    html = (site / address).read_text()
+    for w in cfg["writing"]:
+        assert f'href="{w["url"]}"' in html and w["title"] in html and month(w["published"]) in html
+        assert w["blurb"] in unescape(html)

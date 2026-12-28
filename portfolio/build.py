@@ -116,8 +116,9 @@ def context(con, cfg) -> dict:
     # LinkedIn has dates, so it replaces the ORCID entry once imported
     jobs = (shown_jobs(rows(con, "SELECT * FROM positions WHERE source = 'linkedin' ORDER BY sort_order"), hidden(HIDDEN_JOBS))
             or rows(con, "SELECT * FROM positions WHERE source = 'orcid' ORDER BY sort_order"))
+    writing = [{"blurb": None, **w, "when": month(w["published"])} for w in cfg.get("writing", [])]
     return {
-        **cfg, "projects": projects, "publications": pubs, "releases": releases, "positions": jobs,
+        **cfg, "projects": projects, "publications": pubs, "releases": releases, "writing": writing, "positions": jobs,
         "education": [{**e, "degree": degree(e["degree"])} for e in rows(con, "SELECT * FROM education ORDER BY sort_order")],
         "skills": arrange([s["name"] for s in rows(con, "SELECT name FROM skills ORDER BY sort_order")],
                           cfg["cv"]["lead_skills"], hidden(HIDDEN_SKILLS)),
