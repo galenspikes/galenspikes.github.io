@@ -12,6 +12,7 @@ from .db import rows
 
 OUT = ROOT / "docs"
 HIDDEN_SKILLS = ROOT / "data" / "private" / "hidden-skills.txt"
+HIDDEN_JOBS = ROOT / "data" / "private" / "hidden-jobs.txt"
 SHOWN_AUTHORS = 4
 
 
@@ -32,15 +33,10 @@ def authors(names: list[str], me: str) -> dict:
     return {"shown": shown, "others": len(names) - len(shown)}
 
 
-def points(description: str | None) -> list[str]:
-    """LinkedIn's export runs bullet points together on one line: split them up again."""
-    return [p.strip() for p in (description or "").split("•") if p.strip()]
-
-
-def hidden_skills() -> set[str]:
-    if not HIDDEN_SKILLS.exists():
+def hidden(path: Path) -> set[str]:
+    if not path.exists():
         return set()
-    lines = (line.strip() for line in HIDDEN_SKILLS.read_text(encoding="utf-8").splitlines())
+    lines = (line.strip() for line in path.read_text(encoding="utf-8").splitlines())
     return {line for line in lines if line and not line.startswith("#")}
 
 
@@ -51,6 +47,15 @@ def arrange(skills: list[str], lead: list[str], hidden: set[str]) -> list[str]:
         raise SystemExit(f"Not among the LinkedIn skills: {', '.join(sorted(unknown))}")
     first = [s for s in lead if s in skills]
     return [s for s in [*first, *(s for s in skills if s not in first)] if s not in hidden]
+
+
+def shown_jobs(jobs: list[dict], hidden: set[str]) -> list[dict]:
+    """The jobs without the hidden ones, which are named "Title, Organization"."""
+    names = [f"{j['title']}, {j['organization']}" for j in jobs]
+    unknown = hidden - set(names)
+    if jobs and unknown:  # a renamed job must not quietly reappear
+        raise SystemExit(f"Not among the LinkedIn jobs: {'; '.join(sorted(unknown))}")
+    return [j for j, name in zip(jobs, names) if name not in hidden]
 
 
 def new_tabs(html: str) -> str:
@@ -95,16 +100,14 @@ def context(con, cfg) -> dict:
         apple = one(con, "SELECT url FROM apple_albums WHERE id = ?", r["apple_id"])["url"] if "apple_id" in r else None
         releases.append({"apple_music": apple, "note": row["description"], **row, **r, "length": clock(row["seconds"]), "minutes": round(row["seconds"] / 60),
                          "tracks": [{**t, "length": clock(t["seconds"])} for t in tracks]})
-    # LinkedIn has dates and descriptions, so it replaces the ORCID entry once imported
-    jobs = (rows(con, "SELECT * FROM positions WHERE source = 'linkedin' ORDER BY sort_order")
+    # LinkedIn has dates, so it replaces the ORCID entry once imported
+    jobs = (shown_jobs(rows(con, "SELECT * FROM positions WHERE source = 'linkedin' ORDER BY sort_order"), hidden(HIDDEN_JOBS))
             or rows(con, "SELECT * FROM positions WHERE source = 'orcid' ORDER BY sort_order"))
-    for j in jobs:
-        j["points"] = points(j["description"])
     return {
         **cfg, "projects": projects, "publications": pubs, "releases": releases, "positions": jobs,
         "education": rows(con, "SELECT * FROM education ORDER BY sort_order"),
         "skills": arrange([s["name"] for s in rows(con, "SELECT name FROM skills ORDER BY sort_order")],
-                          cfg["cv"]["lead_skills"], hidden_skills()),
+                          cfg["cv"]["lead_skills"], hidden(HIDDEN_SKILLS)),
         "certifications": rows(con, "SELECT * FROM certifications ORDER BY sort_order"),
         "structured": structured(cfg, jobs),
     }

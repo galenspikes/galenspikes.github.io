@@ -20,7 +20,8 @@ apple_music = "https://music.apple.com/us/artist/galen-spikes/1659772791"
 apple_artist_id = 1659772791
 
 [cv]
-# Named as on LinkedIn; the rest follow in LinkedIn's order. Ones to leave off go in data/private/hidden-skills.txt
+# Named as on LinkedIn; the rest follow in LinkedIn's order. Ones to leave off go in data/private/hidden-skills.txt,
+# and jobs to leave off in data/private/hidden-jobs.txt
 lead_skills = ["PostgreSQL", "MySQL", "Amazon Web Services (AWS)"]
 
 [[projects]]

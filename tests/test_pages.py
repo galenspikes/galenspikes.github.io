@@ -5,7 +5,7 @@ import struct
 
 import pytest
 
-from portfolio.build import arrange, authors, build, clock, new_tabs, pages, points
+from portfolio.build import arrange, authors, build, clock, new_tabs, pages, shown_jobs
 
 
 def meta(html, key):
@@ -94,13 +94,11 @@ def test_the_featured_project_comes_first_with_its_name(site, cfg):
     assert html.index(f"<h2>{name}</h2>") < html.index("<h2>Projects</h2>")
 
 
-def test_linkedin_bullets_become_a_list(con, cfg, tmp_path):
-    assert points("• One, two     • Three - four") == ["One, two", "Three - four"]
-    assert points("Just a sentence.") == ["Just a sentence."] and points(None) == []
+def test_job_descriptions_are_left_out(con, cfg, tmp_path):
     con.execute("INSERT INTO positions VALUES ('linkedin', 'O', 'T', '• One     • Two', 'Jan 2020', NULL, 0)")
     build(con, cfg, tmp_path / "docs")
     html = (tmp_path / "docs" / "cv.html").read_text()
-    assert "<li>One</li>" in html and "<li>Two</li>" in html and "•" not in html
+    assert "<h3>T, O</h3>" in html and "One" not in html and "•" not in html
 
 
 def test_skills_lead_and_hide():
@@ -108,6 +106,14 @@ def test_skills_lead_and_hide():
     assert arrange([], ["C"], {"A"}) == []  # nothing imported yet
     with pytest.raises(SystemExit):
         arrange(["A"], [], {"gone"})
+
+
+def test_hidden_jobs_are_left_out():
+    jobs = [{"title": "T", "organization": "A"}, {"title": "T", "organization": "B"}]
+    assert shown_jobs(jobs, {"T, A"}) == jobs[1:]
+    assert shown_jobs([], {"T, A"}) == []  # nothing imported yet
+    with pytest.raises(SystemExit):
+        shown_jobs(jobs, {"gone"})
 
 
 def test_links_to_other_sites_open_a_new_tab(site):

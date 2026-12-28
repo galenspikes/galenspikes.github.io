@@ -22,18 +22,7 @@
 {% for j in positions %}
     <div class="entry">
       <p class="when">{{ parts.span(j.started, j.finished) }}</p>
-      <div>
-        <h3>{{ j.title }}, {{ j.organization }}</h3>
-{% if j.points | length > 1 %}
-        <ul class="points">
-{% for point in j.points %}
-          <li>{{ point }}</li>
-{% endfor %}
-        </ul>
-{% elif j.points %}
-        <p class="preserve">{{ j.points[0] }}</p>
-{% endif %}
-      </div>
+      <h3>{{ j.title }}, {{ j.organization }}</h3>
     </div>
 {% endfor %}
   </section>

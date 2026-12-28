@@ -20,8 +20,6 @@ ul { list-style: none; padding: 0; }
 .cv section > h2 { font-size: 1.2rem; font-weight: 600; border-bottom: 1px solid var(--rule); padding-bottom: 0.2rem; margin-bottom: 0.7rem; }
 .cv h3 { font-size: 1em; text-wrap: wrap; }
 .cv .entry { display: grid; grid-template-columns: 11.5rem minmax(0, 1fr); gap: 0 1.2rem; margin-bottom: 0.7rem; }
-.cv .preserve { white-space: pre-line; }
-.cv .points { list-style: disc; padding-left: 1.1rem; }
 .print-only { display: none; }
 
 /* The picture for link previews, 1200 by 630 */

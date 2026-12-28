@@ -1,8 +1,14 @@
 """A made-up database, so the tests need no network and none of the real data."""
 import pytest
 
-from portfolio import config, db
+from portfolio import build as builder, config, db
 from portfolio.build import build
+
+
+@pytest.fixture(autouse=True)
+def no_private_lists(monkeypatch, tmp_path):
+    monkeypatch.setattr(builder, "HIDDEN_SKILLS", tmp_path / "none")
+    monkeypatch.setattr(builder, "HIDDEN_JOBS", tmp_path / "none")
 
 
 @pytest.fixture
