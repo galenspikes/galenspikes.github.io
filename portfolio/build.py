@@ -164,6 +164,10 @@ def build(con, cfg, out: Path = OUT) -> list[Path]:
     for address, page in pages(cfg).items():
         files[address or "index.html"] = new_tabs(env.get_template(page["template"]).render(
             **ctx, page={**page, "url": base + address}))
+    # GitHub shows this at any address that doesn't exist, however deep, so its links start from the site's root
+    files["404.html"] = new_tabs(env.get_template("404.html").render(**ctx, page={
+        "title": f"Page not found - {cfg['person']['name']}", "description": "Page not found",
+        "root": urlparse(base).path}))
     urls = "".join(f"  <url><loc>{base}{a}</loc></url>\n" for a in pages(cfg))
     files["sitemap.xml"] = ('<?xml version="1.0" encoding="UTF-8"?>\n'
                             f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{urls}</urlset>\n')

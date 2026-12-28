@@ -32,7 +32,14 @@ def test_page_says_what_it_is(site, cfg, address):
 def test_the_sitemap_lists_every_page(site, cfg):
     listed = re.findall(r"<loc>(.+?)</loc>", (site / "sitemap.xml").read_text())
     assert listed == [cfg["site"]["base_url"] + a for a in pages(cfg)]
-    assert {p.name for p in site.glob("*.html")} == {a or "index.html" for a in pages(cfg)}
+    assert {p.name for p in site.glob("*.html")} == {a or "index.html" for a in pages(cfg)} | {"404.html"}
+
+
+def test_the_missing_page_works_at_any_address(site):
+    html = (site / "404.html").read_text()
+    assert html.index('<base href="/" />') < html.index("href=\"style.css\"")
+    assert 'content="noindex"' in html and "canonical" not in html and "og:url" not in html
+    assert not re.search(r'href="#', html)
 
 
 def test_structured_data_says_which_person_this_is(site, cfg):
@@ -44,7 +51,8 @@ def test_structured_data_says_which_person_this_is(site, cfg):
 
 def test_links_within_the_site_go_somewhere(site):
     for page in site.glob("*.html"):
-        for ref in re.findall(r'(?:href|src)="(?!https?:)([^"]+)"', page.read_text()):
+        html = re.sub(r"<base [^>]*>", "", page.read_text())  # the root the 404 page's links start from, not a link
+        for ref in re.findall(r'(?:href|src)="(?!https?:)([^"]+)"', html):
             path, _, part = ref.partition("#")
             target = page if not path else site / path / "index.html" if path.endswith("/") else site / path
             assert target.exists(), ref
@@ -153,4 +161,4 @@ def test_every_page_has_the_same_navigation(site):
     def nav(name):
         html = (site / name).read_text()
         return re.findall(r">([^<]+)</a>", re.search(r"<nav.*?</nav>", html, re.S).group())
-    assert nav("index.html") == nav("cv.html") == ["Projects", "Research", "Music / Sound Art", "CV"]
+    assert nav("index.html") == nav("cv.html") == nav("404.html") == ["Projects", "Research", "Music / Sound Art", "CV"]
